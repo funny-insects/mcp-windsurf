@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "dnd-dice-roller": {
+      "command": "python3",
+      "args": ["server.py"],
+      "cwd": "/Users/stephendumore/mcp-windsurf"
+    }
+  }
+}
