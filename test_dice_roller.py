@@ -129,6 +129,112 @@ class TestDiceRoller(unittest.TestCase):
             count = rolls.count(face)
             self.assertGreaterEqual(count, 70)  # 100 - 30%
             self.assertLessEqual(count, 130)   # 100 + 30%
+    
+    def test_advantage_rolling(self):
+        """Test advantage rolling functionality."""
+        result = DiceRoller.roll_with_advantage(20)
+        
+        # Check structure
+        self.assertIn("rolls", result)
+        self.assertIn("advantage_roll", result)
+        self.assertIn("mode", result)
+        self.assertIn("raw_rolls", result)
+        self.assertIn("used_roll_index", result)
+        
+        # Check values
+        self.assertEqual(len(result["rolls"]), 2)
+        self.assertEqual(result["mode"], "advantage")
+        self.assertEqual(result["advantage_roll"], max(result["rolls"]))
+        self.assertIn(result["used_roll_index"], [0, 1])
+        
+        # Check roll ranges
+        for roll in result["rolls"]:
+            self.assertGreaterEqual(roll, 1)
+            self.assertLessEqual(roll, 20)
+    
+    def test_disadvantage_rolling(self):
+        """Test disadvantage rolling functionality."""
+        result = DiceRoller.roll_with_disadvantage(20)
+        
+        # Check structure
+        self.assertIn("rolls", result)
+        self.assertIn("disadvantage_roll", result)
+        self.assertIn("mode", result)
+        self.assertIn("raw_rolls", result)
+        self.assertIn("used_roll_index", result)
+        
+        # Check values
+        self.assertEqual(len(result["rolls"]), 2)
+        self.assertEqual(result["mode"], "disadvantage")
+        self.assertEqual(result["disadvantage_roll"], min(result["rolls"]))
+        self.assertIn(result["used_roll_index"], [0, 1])
+        
+        # Check roll ranges
+        for roll in result["rolls"]:
+            self.assertGreaterEqual(roll, 1)
+            self.assertLessEqual(roll, 20)
+    
+    def test_roll_dice_with_advantage(self):
+        """Test roll_dice function with advantage mode."""
+        result = roll_dice(1, 20, 3, "advantage")
+        
+        # Check structure
+        self.assertIn("rolls", result)
+        self.assertIn("advantage_roll", result)
+        self.assertIn("modifier", result)
+        self.assertIn("total", result)
+        self.assertIn("mode", result)
+        
+        # Check values
+        self.assertEqual(result["modifier"], 3)
+        self.assertEqual(result["total"], result["advantage_roll"] + 3)
+        self.assertEqual(result["mode"], "advantage")
+    
+    def test_roll_dice_with_disadvantage(self):
+        """Test roll_dice function with disadvantage mode."""
+        result = roll_dice(1, 20, -2, "disadvantage")
+        
+        # Check structure
+        self.assertIn("rolls", result)
+        self.assertIn("disadvantage_roll", result)
+        self.assertIn("modifier", result)
+        self.assertIn("total", result)
+        self.assertIn("mode", result)
+        
+        # Check values
+        self.assertEqual(result["modifier"], -2)
+        self.assertEqual(result["total"], result["disadvantage_roll"] - 2)
+        self.assertEqual(result["mode"], "disadvantage")
+    
+    def test_advantage_disadvantage_validation(self):
+        """Test validation for advantage/disadvantage with multiple dice."""
+        with self.assertRaises(ValueError) as context:
+            roll_dice(2, 20, 0, "advantage")
+        self.assertIn("Advantage/Disadvantage only supports single die rolls", str(context.exception))
+        
+        with self.assertRaises(ValueError) as context:
+            roll_dice(3, 6, 1, "disadvantage")
+        self.assertIn("Advantage/Disadvantage only supports single die rolls", str(context.exception))
+    
+    def test_advantage_statistical_advantage(self):
+        """Test that advantage actually provides statistical advantage."""
+        # Simulate many advantage rolls vs normal rolls
+        advantage_results = []
+        normal_results = []
+        
+        for _ in range(1000):
+            adv_result = DiceRoller.roll_with_advantage(20)
+            advantage_results.append(adv_result["advantage_roll"])
+            
+            normal_result = DiceRoller.roll_die(20)
+            normal_results.append(normal_result)
+        
+        # Advantage should have higher average than normal
+        avg_advantage = sum(advantage_results) / len(advantage_results)
+        avg_normal = sum(normal_results) / len(normal_results)
+        
+        # Advantage should be significantly better
+        self.assertGreater(avg_advantage, avg_normal + 2)  # At least 2 points better on average
 
 
 if __name__ == "__main__":

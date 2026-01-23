@@ -6,7 +6,7 @@ Supports standard D&D die sizes: 4, 6, 8, 12, 20, 100
 """
 
 import random
-from typing import List, Dict, Union
+from typing import List, Dict, Union, Literal
 
 
 class DiceRoller:
@@ -57,6 +57,58 @@ class DiceRoller:
         return [DiceRoller.roll_die(sides) for _ in range(dice_count)]
     
     @staticmethod
+    def roll_with_advantage(sides: int) -> Dict[str, Union[int, List[int]]]:
+        """
+        Roll a die with advantage (roll twice, take higher).
+        
+        Args:
+            sides: Number of sides on the die
+            
+        Returns:
+            Dictionary with both rolls, which roll was used, and the final result
+        """
+        if sides not in DiceRoller.VALID_DIE_SIZES:
+            raise ValueError(f"Invalid die size: {sides}. Must be one of {DiceRoller.VALID_DIE_SIZES}")
+        
+        roll1 = random.randint(1, sides)
+        roll2 = random.randint(1, sides)
+        result = max(roll1, roll2)
+        
+        return {
+            "rolls": [roll1, roll2],
+            "advantage_roll": result,
+            "mode": "advantage",
+            "raw_rolls": [roll1, roll2],
+            "used_roll_index": 0 if roll1 >= roll2 else 1
+        }
+    
+    @staticmethod
+    def roll_with_disadvantage(sides: int) -> Dict[str, Union[int, List[int]]]:
+        """
+        Roll a die with disadvantage (roll twice, take lower).
+        
+        Args:
+            sides: Number of sides on the die
+            
+        Returns:
+            Dictionary with both rolls, which roll was used, and the final result
+        """
+        if sides not in DiceRoller.VALID_DIE_SIZES:
+            raise ValueError(f"Invalid die size: {sides}. Must be one of {DiceRoller.VALID_DIE_SIZES}")
+        
+        roll1 = random.randint(1, sides)
+        roll2 = random.randint(1, sides)
+        result = min(roll1, roll2)
+        
+        return {
+            "rolls": [roll1, roll2],
+            "disadvantage_roll": result,
+            "mode": "disadvantage",
+            "raw_rolls": [roll1, roll2],
+            "used_roll_index": 0 if roll1 <= roll2 else 1
+        }
+    
+    @staticmethod
     def apply_modifier(rolls: List[int], modifier: int) -> Dict[str, Union[int, List[int]]]:
         """
         Apply a modifier to dice rolls and return detailed breakdown.
@@ -77,20 +129,41 @@ class DiceRoller:
         }
 
 
-def roll_dice(dice_count: int, sides: int, modifier: int = 0) -> Dict[str, Union[int, List[int]]]:
+def roll_dice(dice_count: int, sides: int, modifier: int = 0, advantage_mode: Literal["normal", "advantage", "disadvantage"] = "normal") -> Dict[str, Union[int, List[int], str]]:
     """
-    Convenience function to roll dice with optional modifier.
+    Convenience function to roll dice with optional modifier and advantage/disadvantage.
     
     Args:
         dice_count: Number of dice to roll
         sides: Number of sides on each die
         modifier: Optional modifier to apply (default: 0)
+        advantage_mode: "normal", "advantage", or "disadvantage" (default: "normal")
         
     Returns:
         Dictionary with detailed roll information
     """
-    rolls = DiceRoller.roll_multiple_dice(dice_count, sides)
-    return DiceRoller.apply_modifier(rolls, modifier)
+    if advantage_mode == "advantage":
+        if dice_count != 1:
+            raise ValueError("Advantage/Disadvantage only supports single die rolls (dice_count must be 1)")
+        
+        result = DiceRoller.roll_with_advantage(sides)
+        result["modifier"] = modifier
+        result["total"] = result["advantage_roll"] + modifier
+        
+    elif advantage_mode == "disadvantage":
+        if dice_count != 1:
+            raise ValueError("Advantage/Disadvantage only supports single die rolls (dice_count must be 1)")
+        
+        result = DiceRoller.roll_with_disadvantage(sides)
+        result["modifier"] = modifier
+        result["total"] = result["disadvantage_roll"] + modifier
+        
+    else:  # normal mode
+        rolls = DiceRoller.roll_multiple_dice(dice_count, sides)
+        result = DiceRoller.apply_modifier(rolls, modifier)
+        result["mode"] = "normal"
+    
+    return result
 
 
 if __name__ == "__main__":
@@ -106,6 +179,18 @@ if __name__ == "__main__":
     result = roll_dice(3, 6, 2)
     print(f"Roll 3d6+2: {result}")
     
+    # Test advantage
+    result = roll_dice(1, 20, 0, "advantage")
+    print(f"Roll 1d20 with advantage: {result}")
+    
+    # Test disadvantage
+    result = roll_dice(1, 20, 0, "disadvantage")
+    print(f"Roll 1d20 with disadvantage: {result}")
+    
+    # Test advantage with modifier
+    result = roll_dice(1, 20, 3, "advantage")
+    print(f"Roll 1d20+3 with advantage: {result}")
+    
     # Test edge cases
     try:
         DiceRoller.roll_die(7)  # Invalid die size
@@ -114,5 +199,10 @@ if __name__ == "__main__":
     
     try:
         roll_dice(0, 6)  # Invalid dice count
+    except ValueError as e:
+        print(f"Expected error: {e}")
+    
+    try:
+        roll_dice(2, 20, 0, "advantage")  # Invalid: multiple dice with advantage
     except ValueError as e:
         print(f"Expected error: {e}")
