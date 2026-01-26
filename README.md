@@ -13,9 +13,18 @@ An MCP server that provides accurate RNG for D&D dice rolling through Claude Cod
 
 ## Installation
 
-1. Install the MCP Python SDK:
+### MacOS
+
+1. Install python3.13
 ```bash
-pip install mcp
+brew install python@3.13
+```
+
+2. Set up a `venv` with python3.13
+```
+/opt/homebrew/bin/python3.13 -m venv .venv && \
+source .venv/bin/activate && \
+pip install -r requirements.txt
 ```
 
 2. Clone or download this repository
@@ -28,9 +37,11 @@ Add the following to your Claude Desktop configuration file:
 {
   "mcpServers": {
     "dnd-dice-roller": {
-      "command": "python3",
-      "args": ["server.py"],
-      "cwd": "/path/to/your/mcp-windsurf"
+      "command": "/Users/YOUR_USERNAME/YOUR_PROJECT_DIRECTORY/.venv/bin/python",
+      "args": ["/Users/YOUR_USERNAME/YOUR_PROJECT_DIRECTORY/server.py"],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
     }
   }
 }
