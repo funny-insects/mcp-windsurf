@@ -10,6 +10,7 @@ import json
 from typing import Any, Dict, List, Optional
 from mcp.server import Server
 from mcp.server.models import InitializationOptions
+from mcp.server.lowlevel.server import NotificationOptions
 from mcp.server.stdio import stdio_server
 from mcp.types import (
     CallToolRequest,
@@ -139,10 +140,7 @@ Detailed breakdown:
             isError=True
         )
 
-
 async def main():
-    """Run the MCP server."""
-    # Use stdio transport for communication with Claude Desktop
     async with stdio_server() as (read_stream, write_stream):
         await server.run(
             read_stream,
@@ -151,11 +149,28 @@ async def main():
                 server_name="dnd-dice-roller",
                 server_version="1.0.0",
                 capabilities=server.get_capabilities(
-                    notification_options=None,
-                    experimental_capabilities={}
-                )
-            )
+                    notification_options=NotificationOptions(),
+                    experimental_capabilities={},
+                ),
+            ),
         )
+
+#async def main():
+#    """Run the MCP server."""
+#    # Use stdio transport for communication with Claude Desktop
+#    async with stdio_server() as (read_stream, write_stream):
+#        await server.run(
+#            read_stream,
+#            write_stream,
+#            InitializationOptions(
+#                server_name="dnd-dice-roller",
+#                server_version="1.0.0",
+#                capabilities=server.get_capabilities(
+#                    notification_options=None,
+#                    experimental_capabilities={}
+#                )
+#            )
+#        )
 
 
 if __name__ == "__main__":
